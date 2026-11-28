@@ -1,0 +1,988 @@
+-- Script Visual Armas & Barra de Vida (v6 - Menú Grande, Sliders Táctiles, Flecha Mejorada, Temas Carbón + RGB Exactos)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- ==========================================
+-- CONFIGURACIÓN INICIAL
+-- ==========================================
+local Config = {
+	MenuAbierto = true,
+	VerArmas = true,
+	MostrarMetros = true,
+	LeerMochila = true,
+	BarraVida = true,
+	TamanoTexto = 15,
+	GrosorBarra = 4,
+	DistanciaMax = 350,
+	TemaActual = "Carbón"
+}
+
+-- ==========================================
+-- PALETA DE TEMAS (CARBÓN POR DEFECTO + RGB EXACTOS)
+-- ==========================================
+local Temas = {
+	["Carbón"] = {
+		TopBar = Color3.fromRGB(24, 25, 28),
+		MainBg = Color3.fromRGB(30, 32, 36),
+		SideBg = Color3.fromRGB(22, 23, 26),
+		CardBg = Color3.fromRGB(38, 40, 46),
+		TabHover = Color3.fromRGB(44, 47, 54),
+		Accent = Color3.fromRGB(0, 220, 140),
+		TextMain = Color3.fromRGB(242, 244, 248),
+		TextSub = Color3.fromRGB(160, 166, 178),
+		SwitchOff = Color3.fromRGB(58, 62, 70),
+		Knob = Color3.fromRGB(255, 255, 255)
+	},
+	["Carbón Azul"] = {
+		TopBar = Color3.fromRGB(20, 24, 31),
+		MainBg = Color3.fromRGB(26, 31, 40),
+		SideBg = Color3.fromRGB(18, 21, 28),
+		CardBg = Color3.fromRGB(34, 41, 52),
+		TabHover = Color3.fromRGB(41, 49, 62),
+		Accent = Color3.fromRGB(56, 165, 255),
+		TextMain = Color3.fromRGB(240, 245, 255),
+		TextSub = Color3.fromRGB(150, 164, 184),
+		SwitchOff = Color3.fromRGB(52, 61, 76),
+		Knob = Color3.fromRGB(255, 255, 255)
+	},
+	["Carbón Rojo"] = {
+		TopBar = Color3.fromRGB(28, 22, 24),
+		MainBg = Color3.fromRGB(35, 28, 30),
+		SideBg = Color3.fromRGB(24, 19, 20),
+		CardBg = Color3.fromRGB(45, 36, 39),
+		TabHover = Color3.fromRGB(54, 43, 47),
+		Accent = Color3.fromRGB(255, 72, 88),
+		TextMain = Color3.fromRGB(250, 240, 242),
+		TextSub = Color3.fromRGB(180, 155, 160),
+		SwitchOff = Color3.fromRGB(68, 54, 58),
+		Knob = Color3.fromRGB(255, 255, 255)
+	},
+	["Carbón Ámbar"] = {
+		TopBar = Color3.fromRGB(28, 26, 22),
+		MainBg = Color3.fromRGB(36, 33, 28),
+		SideBg = Color3.fromRGB(24, 22, 18),
+		CardBg = Color3.fromRGB(46, 42, 36),
+		TabHover = Color3.fromRGB(55, 50, 43),
+		Accent = Color3.fromRGB(255, 184, 28),
+		TextMain = Color3.fromRGB(252, 248, 240),
+		TextSub = Color3.fromRGB(182, 173, 156),
+		SwitchOff = Color3.fromRGB(70, 64, 55),
+		Knob = Color3.fromRGB(255, 255, 255)
+	}
+}
+
+-- ==========================================
+-- COLORES DE RAREZA DE ARMAS
+-- ==========================================
+local ColoresRareza = {
+	Comun = Color3.fromRGB(185, 185, 185),
+	PocoComun = Color3.fromRGB(46, 204, 113),
+	Raro = Color3.fromRGB(52, 152, 219),
+	Epico = Color3.fromRGB(175, 105, 215),
+	Legendario = Color3.fromRGB(255, 205, 25),
+	Default = Color3.fromRGB(225, 225, 225)
+}
+
+local ArmasRareza = {
+	["escoba"] = "Comun", ["broom"] = "Comun",
+	["tabla"] = "Comun", ["plank"] = "Comun", ["wood"] = "Comun",
+	["taco"] = "Comun", ["billar"] = "Comun", ["pool"] = "Comun", ["cue"] = "Comun",
+	["botella"] = "Comun", ["bottle"] = "Comun",
+	["ladrillo"] = "Comun", ["brick"] = "Comun",
+
+	["cuchillo"] = "PocoComun", ["knife"] = "PocoComun",
+	["llave"] = "PocoComun", ["wrench"] = "PocoComun",
+	["tubo"] = "PocoComun", ["pipe"] = "PocoComun",
+	["glock"] = "PocoComun",
+	["colt"] = "PocoComun", ["1911"] = "PocoComun",
+	["humo"] = "PocoComun", ["smoke"] = "PocoComun",
+
+	["recortada"] = "Raro", ["sawed"] = "Raro", ["double"] = "Raro",
+	["mac"] = "Raro", ["uzi"] = "Raro",
+	["ar-15"] = "Raro", ["ar15"] = "Raro", ["m4"] = "Raro",
+	["bate"] = "Raro", ["bat"] = "Raro",
+	["palanca"] = "Raro", ["crowbar"] = "Raro",
+	["cuchilla"] = "Raro", ["cleaver"] = "Raro",
+	["lacrim"] = "Raro", ["tear"] = "Raro", ["gas"] = "Raro",
+
+	["caza"] = "Epico", ["hunting"] = "Epico", ["sniper"] = "Epico", ["rifle"] = "Epico",
+	["desert"] = "Epico", ["deagle"] = "Epico", ["eagle"] = "Epico",
+	["pump"] = "Epico", ["shotgun"] = "Epico", ["escopeta"] = "Epico",
+	["molotov"] = "Epico",
+	["silla"] = "Epico", ["chair"] = "Epico",
+	["machete"] = "Epico",
+
+	["granada"] = "Legendario", ["grenade"] = "Legendario",
+	["m16"] = "Legendario",
+	["ak-47"] = "Legendario", ["ak47"] = "Legendario", ["ak"] = "Legendario",
+	["barrett"] = "Legendario", [".50"] = "Legendario", ["50cal"] = "Legendario",
+	["stop"] = "Legendario", ["señal"] = "Legendario", ["sign"] = "Legendario",
+	["rpg"] = "Legendario", ["rocket"] = "Legendario"
+}
+
+local PrioridadRareza = {
+	Default = 0, Comun = 1, PocoComun = 2, Raro = 3, Epico = 4, Legendario = 5
+}
+
+local PartesIgnoradas = {
+	["Head"] = true, ["Torso"] = true, ["HumanoidRootPart"] = true,
+	["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true,
+	["UpperTorso"] = true, ["LowerTorso"] = true,
+	["LeftUpperArm"] = true, ["LeftLowerArm"] = true, ["LeftHand"] = true,
+	["RightUpperArm"] = true, ["RightLowerArm"] = true, ["RightHand"] = true,
+	["LeftUpperLeg"] = true, ["LeftLowerLeg"] = true, ["LeftFoot"] = true,
+	["RightUpperLeg"] = true, ["RightLowerLeg"] = true, ["RightFoot"] = true,
+	["Humanoid"] = true, ["Animate"] = true, ["Health"] = true, ["Sound"] = true,
+	["Body Colors"] = true, ["Shirt"] = true, ["Pants"] = true, ["Shirt Graphic"] = true
+}
+
+-- Limpiar instancias previas
+if CoreGui:FindFirstChild("DeltaVisualCarbonUI") then
+	CoreGui.DeltaVisualCarbonUI:Destroy()
+end
+
+-- ==========================================
+-- DETECCIÓN DE ARMAS Y COLOR DE SALUD
+-- ==========================================
+local function clasificarNombre(nombre)
+	local lower = string.lower(tostring(nombre))
+	for clave, rareza in pairs(ArmasRareza) do
+		if string.find(lower, clave, 1, true) then
+			return rareza, ColoresRareza[rareza]
+		end
+	end
+	return nil, nil
+end
+
+local function detectarArma(player, character)
+	local mejorNombre = nil
+	local mejorPrioridad = -1
+	local mejorColor = ColoresRareza.Default
+
+	local function evaluar(nombreObjeto, esEquipada)
+		local rareza, color = clasificarNombre(nombreObjeto)
+		if rareza then
+			local prio = (PrioridadRareza[rareza] or 0) + (esEquipada and 10 or 0)
+			if prio > mejorPrioridad then
+				mejorPrioridad = prio
+				mejorNombre = nombreObjeto
+				mejorColor = color
+			end
+		end
+	end
+
+	for _, child in ipairs(character:GetChildren()) do
+		if not PartesIgnoradas[child.Name] and not child:IsA("Accessory") then
+			if child:IsA("Tool") or child:IsA("Model") or child:IsA("BasePart") then
+				evaluar(child.Name, true)
+				if not mejorNombre and child:IsA("Tool") then
+					mejorNombre = child.Name
+					mejorColor = ColoresRareza.Default
+					mejorPrioridad = 10
+				end
+			end
+		end
+	end
+
+	for _, val in pairs(character:GetAttributes()) do
+		if typeof(val) == "string" and val ~= "" then evaluar(val, true) end
+	end
+	for _, val in pairs(player:GetAttributes()) do
+		if typeof(val) == "string" and val ~= "" then evaluar(val, true) end
+	end
+
+	if Config.LeerMochila then
+		for _, desc in ipairs(player:GetDescendants()) do
+			if desc:IsA("Tool") or desc:IsA("Folder") or desc:IsA("BoolValue") or desc:IsA("IntValue") then
+				evaluar(desc.Name, false)
+			elseif desc:IsA("StringValue") then
+				evaluar(desc.Name, false)
+				if desc.Value ~= "" then evaluar(desc.Value, true) end
+			end
+		end
+	end
+
+	if mejorNombre then
+		return mejorNombre, mejorColor
+	end
+	return "Sin arma", ColoresRareza.Default
+end
+
+local function obtenerColorSalud(pct)
+	pct = math.clamp(pct, 0, 1)
+	if pct > 0.5 then
+		local t = (pct - 0.5) * 2
+		return Color3.fromRGB(
+			math.floor(255 + (0 - 255) * t),
+			math.floor(220 + (235 - 220) * t),
+			math.floor(0 + (50 - 0) * t)
+		)
+	else
+		local t = pct * 2
+		return Color3.fromRGB(
+			math.floor(235 + (255 - 235) * t),
+			math.floor(15 + (220 - 15) * t),
+			math.floor(15 + (0 - 15) * t)
+		)
+	end
+end
+
+-- ==========================================
+-- CONTENEDOR VISUAL (ESP + BARRA DE VIDA)
+-- ==========================================
+local gui = Instance.new("ScreenGui")
+gui.Name = "DeltaVisualCarbonUI"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.Parent = CoreGui
+
+local espFolder = Instance.new("Folder")
+espFolder.Name = "ESP_Container"
+espFolder.Parent = gui
+
+local CacheArmas = {}
+local BarrasUI = {}
+
+local function limpiarPlayerESP(player)
+	CacheArmas[player] = nil
+	if BarrasUI[player] then
+		BarrasUI[player].Bg:Destroy()
+		BarrasUI[player] = nil
+	end
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if hrp and hrp:FindFirstChild("VisualTextoPies") then
+		hrp.VisualTextoPies:Destroy()
+	end
+end
+
+local function obtenerOCrearBillboard(player, character)
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not hrp or not humanoid then return nil end
+
+	local bb = hrp:FindFirstChild("VisualTextoPies")
+	if not bb then
+		local att = hrp:FindFirstChild("PiesAttachment") or Instance.new("Attachment")
+		att.Name = "PiesAttachment"
+		local alturaPies = -(humanoid.HipHeight + (hrp.Size.Y / 2)) - 0.45
+		att.Position = Vector3.new(0, alturaPies, 0)
+		att.Parent = hrp
+
+		bb = Instance.new("BillboardGui")
+		bb.Name = "VisualTextoPies"
+		bb.Adornee = att
+		bb.Size = UDim2.new(0, 340, 0, 42)
+		bb.AlwaysOnTop = true
+		bb.MaxDistance = Config.DistanciaMax
+		bb.Parent = hrp
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "ArmaLabel"
+		lbl.Size = UDim2.new(1, 0, 1, 0)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.RobotoMono
+		lbl.TextSize = Config.TamanoTexto
+		lbl.TextWrapped = false
+		lbl.TextStrokeTransparency = 0.08
+		lbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+		lbl.Text = ""
+		lbl.Parent = bb
+	end
+	bb.MaxDistance = Config.DistanciaMax
+	return bb
+end
+
+local function obtenerOCrearBarraVida(player)
+	if BarrasUI[player] then
+		return BarrasUI[player]
+	end
+
+	local bg = Instance.new("Frame")
+	bg.Name = "HP_" .. player.Name
+	bg.BackgroundColor3 = Color3.fromRGB(14, 14, 16)
+	bg.BackgroundTransparency = 0.25
+	bg.BorderSizePixel = 0
+	bg.Visible = false
+	bg.Parent = espFolder
+
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.AnchorPoint = Vector2.new(0, 1)
+	fill.Position = UDim2.new(0, 0, 1, 0)
+	fill.Size = UDim2.new(1, 0, 1, 0)
+	fill.BackgroundColor3 = Color3.fromRGB(0, 235, 50)
+	fill.BorderSizePixel = 0
+	fill.Parent = bg
+
+	BarrasUI[player] = { Bg = bg, Fill = fill }
+	return BarrasUI[player]
+end
+
+task.spawn(function()
+	while task.wait(0.2) do
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= LocalPlayer then
+				local char = player.Character
+				if char and Config.VerArmas then
+					local nombre, color = detectarArma(player, char)
+					CacheArmas[player] = { Nombre = nombre, Color = color }
+				else
+					CacheArmas[player] = nil
+				end
+			end
+		end
+	end
+end)
+
+Players.PlayerRemoving:Connect(limpiarPlayerESP)
+
+RunService.RenderStepped:Connect(function()
+	Camera = workspace.CurrentCamera
+	local myChar = LocalPlayer.Character
+	local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
+	local origen = myHrp and myHrp.Position or (Camera and Camera.CFrame.Position)
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer then
+			local char = player.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			local head = char and char:FindFirstChild("Head")
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+			if char and hrp and hum then
+				local dist = origen and (hrp.Position - origen).Magnitude or 0
+				local enRango = dist <= Config.DistanciaMax
+
+				-- 1. Texto debajo de los pies
+				if Config.VerArmas and enRango then
+					local bb = obtenerOCrearBillboard(player, char)
+					local lbl = bb and bb:FindFirstChild("ArmaLabel")
+					if lbl then
+						lbl.TextSize = Config.TamanoTexto
+						local info = CacheArmas[player] or { Nombre = "Sin arma", Color = ColoresRareza.Default }
+						lbl.TextColor3 = info.Color
+						if Config.MostrarMetros and origen then
+							lbl.Text = string.format("%s [%dm]", info.Nombre, math.floor(dist + 0.5))
+						else
+							lbl.Text = info.Nombre
+						end
+					end
+				else
+					if hrp:FindFirstChild("VisualTextoPies") then
+						hrp.VisualTextoPies:Destroy()
+					end
+				end
+
+				-- 2. Barra de vida lateral según complexión
+				local barra = obtenerOCrearBarraVida(player)
+				if Config.BarraVida and Camera and enRango then
+					local topY = head and (head.Position.Y + (head.Size.Y * 0.55)) or (hrp.Position.Y + 2.5)
+					local botY = hrp.Position.Y - (hum.HipHeight + (hrp.Size.Y * 0.5))
+
+					local minX, maxX = math.huge, -math.huge
+					for _, part in ipairs(char:GetChildren()) do
+						if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+							local halfW = math.max(part.Size.X, part.Size.Z) * 0.5
+							minX = math.min(minX, part.Position.X - halfW)
+							maxX = math.max(maxX, part.Position.X + halfW)
+						end
+					end
+					local anchoMundo = (minX < maxX) and (maxX - minX) or 2.2
+					local offsetDerecha = (anchoMundo * 0.5) + 0.45
+
+					local rightVec = Camera.CFrame.RightVector
+					local topPos = Vector3.new(hrp.Position.X, topY, hrp.Position.Z) + (rightVec * offsetDerecha)
+					local botPos = Vector3.new(hrp.Position.X, botY, hrp.Position.Z) + (rightVec * offsetDerecha)
+
+					local topScreen, topVis = Camera:WorldToViewportPoint(topPos)
+					local botScreen, botVis = Camera:WorldToViewportPoint(botPos)
+
+					if (topVis or botVis) and topScreen.Z > 0 and botScreen.Z > 0 then
+						local alturaPx = math.max(math.abs(botScreen.Y - topScreen.Y), 14)
+						local pct = (hum.MaxHealth > 0) and (hum.Health / hum.MaxHealth) or 0
+						if hum.Health <= 0 then pct = 0 end
+
+						barra.Bg.Visible = true
+						barra.Bg.Size = UDim2.new(0, Config.GrosorBarra, 0, alturaPx)
+						barra.Bg.Position = UDim2.new(0, math.floor(topScreen.X), 0, math.floor(topScreen.Y))
+
+						barra.Fill.Size = UDim2.new(1, 0, math.clamp(pct, 0.04, 1), 0)
+						barra.Fill.BackgroundColor3 = obtenerColorSalud(pct)
+					else
+						barra.Bg.Visible = false
+					end
+				else
+					barra.Bg.Visible = false
+				end
+			else
+				limpiarPlayerESP(player)
+			end
+		end
+	end
+end)
+
+-- ==========================================
+-- INTERFAZ GRANDE: MENÚ SUPERIOR + PESTAÑAS LATERALES + SLIDERS + TEMAS CARBÓN
+-- ==========================================
+local anchoMenu = 520
+local altoMenu = 340
+local altoBarraTop = 44
+local anchoSidebar = 135
+
+local rootFrame = Instance.new("Frame")
+rootFrame.Name = "MenuPrincipal"
+rootFrame.Size = UDim2.new(0, anchoMenu, 0, altoBarraTop + altoMenu)
+rootFrame.Position = UDim2.new(0.5, -anchoMenu / 2, 0.06, 0)
+rootFrame.BackgroundTransparency = 1
+rootFrame.BorderSizePixel = 0
+rootFrame.Active = true
+rootFrame.Draggable = true
+rootFrame.Parent = gui
+
+-- Barra superior (Header)
+local topBar = Instance.new("Frame")
+topBar.Name = "TopBar"
+topBar.Size = UDim2.new(1, 0, 0, altoBarraTop)
+topBar.BackgroundColor3 = Temas[Config.TemaActual].TopBar
+topBar.BorderSizePixel = 0
+topBar.Parent = rootFrame
+
+local topAccentLine = Instance.new("Frame")
+topAccentLine.Size = UDim2.new(1, 0, 0, 2)
+topAccentLine.Position = UDim2.new(0, 0, 1, -2)
+topAccentLine.BackgroundColor3 = Temas[Config.TemaActual].Accent
+topAccentLine.BorderSizePixel = 0
+topAccentLine.Parent = topBar
+
+local titleLbl = Instance.new("TextLabel")
+titleLbl.Size = UDim2.new(1, -130, 1, 0)
+titleLbl.Position = UDim2.new(0, 14, 0, 0)
+titleLbl.BackgroundTransparency = 1
+titleLbl.Font = Enum.Font.RobotoMono
+titleLbl.TextSize = 15
+titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+titleLbl.Text = "VISUAL ESP // CARBÓN UI"
+titleLbl.TextColor3 = Temas[Config.TemaActual].TextMain
+titleLbl.Parent = topBar
+
+local themeBadge = Instance.new("TextLabel")
+themeBadge.Size = UDim2.new(0, 75, 0, 22)
+themeBadge.Position = UDim2.new(1, -124, 0.5, -11)
+themeBadge.BackgroundColor3 = Temas[Config.TemaActual].CardBg
+themeBadge.BorderSizePixel = 0
+themeBadge.Font = Enum.Font.RobotoMono
+themeBadge.TextSize = 11
+themeBadge.Text = "CARBÓN"
+themeBadge.TextColor3 = Temas[Config.TemaActual].Accent
+themeBadge.Parent = topBar
+
+-- Botón Flecha Mejorada (Chevron compuesto por 2 barras limpias con rotación suave)
+local arrowBtn = Instance.new("TextButton")
+arrowBtn.Name = "ArrowBtn"
+arrowBtn.Size = UDim2.new(0, 44, 0, altoBarraTop)
+arrowBtn.Position = UDim2.new(1, -44, 0, 0)
+arrowBtn.BackgroundColor3 = Temas[Config.TemaActual].SideBg
+arrowBtn.BorderSizePixel = 0
+arrowBtn.AutoButtonColor = false
+arrowBtn.Text = ""
+arrowBtn.Parent = topBar
+
+local chevronHolder = Instance.new("Frame")
+chevronHolder.Size = UDim2.new(0, 20, 0, 20)
+chevronHolder.Position = UDim2.new(0.5, -10, 0.5, -10)
+chevronHolder.BackgroundTransparency = 1
+chevronHolder.Rotation = 180 -- Apunta arriba cuando está abierto
+chevronHolder.Parent = arrowBtn
+
+local armLeft = Instance.new("Frame")
+armLeft.Size = UDim2.new(0, 10, 0, 2)
+armLeft.Position = UDim2.new(0, 2, 0, 9)
+armLeft.Rotation = 40
+armLeft.BackgroundColor3 = Temas[Config.TemaActual].Accent
+armLeft.BorderSizePixel = 0
+armLeft.Parent = chevronHolder
+
+local armRight = Instance.new("Frame")
+armRight.Size = UDim2.new(0, 10, 0, 2)
+armRight.Position = UDim2.new(0, 8, 0, 9)
+armRight.Rotation = -40
+armRight.BackgroundColor3 = Temas[Config.TemaActual].Accent
+armRight.BorderSizePixel = 0
+armRight.Parent = chevronHolder
+
+-- Contenedor principal desplegable
+local bodyFrame = Instance.new("Frame")
+bodyFrame.Name = "BodyFrame"
+bodyFrame.Size = UDim2.new(1, 0, 0, altoMenu)
+bodyFrame.Position = UDim2.new(0, 0, 0, altoBarraTop)
+bodyFrame.BackgroundColor3 = Temas[Config.TemaActual].MainBg
+bodyFrame.BorderSizePixel = 0
+bodyFrame.ClipsDescendants = true
+bodyFrame.Parent = rootFrame
+
+-- Panel lateral izquierdo (Pestañas cuadradas sin espacio)
+local sideBar = Instance.new("Frame")
+sideBar.Name = "SideBar"
+sideBar.Size = UDim2.new(0, anchoSidebar, 1, 0)
+sideBar.BackgroundColor3 = Temas[Config.TemaActual].SideBg
+sideBar.BorderSizePixel = 0
+sideBar.Parent = bodyFrame
+
+local sideList = Instance.new("UIListLayout")
+sideList.FillDirection = Enum.FillDirection.Vertical
+sideList.Padding = UDim.new(0, 0) -- Sin espacio entre pestañas
+sideList.SortOrder = Enum.SortOrder.LayoutOrder
+sideList.Parent = sideBar
+
+local contentArea = Instance.new("Frame")
+contentArea.Name = "ContentArea"
+contentArea.Size = UDim2.new(1, -anchoSidebar, 1, 0)
+contentArea.Position = UDim2.new(0, anchoSidebar, 0, 0)
+contentArea.BackgroundTransparency = 1
+contentArea.BorderSizePixel = 0
+contentArea.Parent = bodyFrame
+
+-- ==========================================
+-- SISTEMA DE REGISTRO DE TEMAS Y CONTROLES
+-- ==========================================
+local ElementosTema = {
+	Cards = {},
+	TextosPrincipales = {},
+	TextosSecundarios = {},
+	Interruptores = {},
+	Sliders = {},
+	BotonesTema = {}
+}
+
+local Tabs = {}
+local Paginas = {}
+local TabActiva = "Visual"
+
+local function crearPagina(nombre)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Page_" .. nombre
+	scroll.Size = UDim2.new(1, -24, 1, -20)
+	scroll.Position = UDim2.new(0, 12, 0, 10)
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 3
+	scroll.ScrollBarImageColor3 = Temas[Config.TemaActual].Accent
+	scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.Visible = false
+	scroll.Parent = contentArea
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 8)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = scroll
+
+	Paginas[nombre] = scroll
+	return scroll
+end
+
+local function seleccionarTab(nombre)
+	TabActiva = nombre
+	local t = Temas[Config.TemaActual]
+	for tabName, data in pairs(Tabs) do
+		local activo = (tabName == nombre)
+		data.Btn.BackgroundColor3 = activo and t.MainBg or t.SideBg
+		data.Btn.TextColor3 = activo and t.Accent or t.TextSub
+		data.Indicador.BackgroundColor3 = t.Accent
+		data.Indicador.Visible = activo
+		Paginas[tabName].Visible = activo
+	end
+end
+
+local function crearTab(nombre, orden)
+	local t = Temas[Config.TemaActual]
+	local btn = Instance.new("TextButton")
+	btn.Name = "Tab_" .. nombre
+	btn.LayoutOrder = orden
+	btn.Size = UDim2.new(1, 0, 0, 52) -- Botón cuadrado/rectangular ancho
+	btn.BackgroundColor3 = t.SideBg
+	btn.BorderSizePixel = 0
+	btn.AutoButtonColor = false
+	btn.Font = Enum.Font.RobotoMono
+	btn.TextSize = 14
+	btn.TextXAlignment = Enum.TextXAlignment.Left
+	btn.Text = "   " .. string.upper(nombre)
+	btn.TextColor3 = t.TextSub
+	btn.Parent = sideBar
+
+	local ind = Instance.new("Frame")
+	ind.Name = "Indicator"
+	ind.Size = UDim2.new(0, 4, 1, 0)
+	ind.BackgroundColor3 = t.Accent
+	ind.BorderSizePixel = 0
+	ind.Visible = false
+	ind.Parent = btn
+
+	btn.MouseButton1Click:Connect(function()
+		seleccionarTab(nombre)
+	end)
+
+	Tabs[nombre] = { Btn = btn, Indicador = ind }
+	return crearPagina(nombre)
+end
+
+-- Componente: Botón de Interruptor (Toggle Switch animado)
+local function agregarInterruptor(pagina, titulo, subtitulo, configKey, callback)
+	local t = Temas[Config.TemaActual]
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, -4, 0, 50)
+	card.BackgroundColor3 = t.CardBg
+	card.BorderSizePixel = 0
+	card.Parent = pagina
+	table.insert(ElementosTema.Cards, card)
+
+	local lblTitle = Instance.new("TextLabel")
+	lblTitle.Size = UDim2.new(1, -76, 0, 22)
+	lblTitle.Position = UDim2.new(0, 12, 0, 6)
+	lblTitle.BackgroundTransparency = 1
+	lblTitle.Font = Enum.Font.RobotoMono
+	lblTitle.TextSize = 13
+	lblTitle.TextXAlignment = Enum.TextXAlignment.Left
+	lblTitle.Text = titulo
+	lblTitle.TextColor3 = t.TextMain
+	lblTitle.Parent = card
+	table.insert(ElementosTema.TextosPrincipales, lblTitle)
+
+	local lblSub = Instance.new("TextLabel")
+	lblSub.Size = UDim2.new(1, -76, 0, 16)
+	lblSub.Position = UDim2.new(0, 12, 0, 27)
+	lblSub.BackgroundTransparency = 1
+	lblSub.Font = Enum.Font.RobotoMono
+	lblSub.TextSize = 11
+	lblSub.TextXAlignment = Enum.TextXAlignment.Left
+	lblSub.Text = subtitulo
+	lblSub.TextColor3 = t.TextSub
+	lblSub.Parent = card
+	table.insert(ElementosTema.TextosSecundarios, lblSub)
+
+	-- Track del interruptor
+	local switchTrack = Instance.new("TextButton")
+	switchTrack.Size = UDim2.new(0, 48, 0, 24)
+	switchTrack.Position = UDim2.new(1, -60, 0.5, -12)
+	switchTrack.BackgroundColor3 = Config[configKey] and t.Accent or t.SwitchOff
+	switchTrack.BorderSizePixel = 0
+	switchTrack.AutoButtonColor = false
+	switchTrack.Text = ""
+	switchTrack.Parent = card
+
+	local knob = Instance.new("Frame")
+	knob.Size = UDim2.new(0, 18, 0, 18)
+	knob.Position = Config[configKey] and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)
+	knob.BackgroundColor3 = t.Knob
+	knob.BorderSizePixel = 0
+	knob.Parent = switchTrack
+
+	local reg = { Track = switchTrack, Knob = knob, Key = configKey }
+	table.insert(ElementosTema.Interruptores, reg)
+
+	switchTrack.MouseButton1Click:Connect(function()
+		Config[configKey] = not Config[configKey]
+		local curT = Temas[Config.TemaActual]
+		local activo = Config[configKey]
+		TweenService:Create(switchTrack, TweenInfo.new(0.16), {
+			BackgroundColor3 = activo and curT.Accent or curT.SwitchOff
+		}):Play()
+		TweenService:Create(knob, TweenInfo.new(0.16), {
+			Position = activo and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)
+		}):Play()
+		if callback then callback(activo) end
+	end)
+end
+
+-- Componente: Slider Interactivo Táctil y PC
+local function agregarSlider(pagina, titulo, sufijo, minVal, maxVal, configKey)
+	local t = Temas[Config.TemaActual]
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, -4, 0, 58)
+	card.BackgroundColor3 = t.CardBg
+	card.BorderSizePixel = 0
+	card.Parent = pagina
+	table.insert(ElementosTema.Cards, card)
+
+	local lblTitle = Instance.new("TextLabel")
+	lblTitle.Size = UDim2.new(1, -90, 0, 22)
+	lblTitle.Position = UDim2.new(0, 12, 0, 6)
+	lblTitle.BackgroundTransparency = 1
+	lblTitle.Font = Enum.Font.RobotoMono
+	lblTitle.TextSize = 13
+	lblTitle.TextXAlignment = Enum.TextXAlignment.Left
+	lblTitle.Text = titulo
+	lblTitle.TextColor3 = t.TextMain
+	lblTitle.Parent = card
+	table.insert(ElementosTema.TextosPrincipales, lblTitle)
+
+	local lblVal = Instance.new("TextLabel")
+	lblVal.Size = UDim2.new(0, 75, 0, 22)
+	lblVal.Position = UDim2.new(1, -87, 0, 6)
+	lblVal.BackgroundTransparency = 1
+	lblVal.Font = Enum.Font.RobotoMono
+	lblVal.TextSize = 13
+	lblVal.TextXAlignment = Enum.TextXAlignment.Right
+	lblVal.Text = tostring(Config[configKey]) .. sufijo
+	lblVal.TextColor3 = t.Accent
+	lblVal.Parent = card
+
+	local track = Instance.new("TextButton")
+	track.Size = UDim2.new(1, -24, 0, 14)
+	track.Position = UDim2.new(0, 12, 0, 34)
+	track.BackgroundColor3 = t.SideBg
+	track.BorderSizePixel = 0
+	track.AutoButtonColor = false
+	track.Text = ""
+	track.Parent = card
+
+	local pctInicial = math.clamp((Config[configKey] - minVal) / (maxVal - minVal), 0, 1)
+
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new(pctInicial, 0, 1, 0)
+	fill.BackgroundColor3 = t.Accent
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+
+	local thumb = Instance.new("Frame")
+	thumb.Size = UDim2.new(0, 10, 1, 4)
+	thumb.AnchorPoint = Vector2.new(0.5, 0.5)
+	thumb.Position = UDim2.new(pctInicial, 0, 0.5, 0)
+	thumb.BackgroundColor3 = t.Knob
+	thumb.BorderSizePixel = 0
+	thumb.Parent = track
+
+	table.insert(ElementosTema.Sliders, {
+		Track = track, Fill = fill, Thumb = thumb, ValLabel = lblVal
+	})
+
+	local arrastrando = false
+
+	local function actualizarDesdeX(inputX)
+		local absPos = track.AbsolutePosition.X
+		local absSize = math.max(track.AbsoluteSize.X, 1)
+		local pct = math.clamp((inputX - absPos) / absSize, 0, 1)
+		local valor = math.floor(minVal + (maxVal - minVal) * pct + 0.5)
+		Config[configKey] = valor
+		local realPct = (valor - minVal) / (maxVal - minVal)
+		fill.Size = UDim2.new(realPct, 0, 1, 0)
+		thumb.Position = UDim2.new(realPct, 0, 0.5, 0)
+		lblVal.Text = tostring(valor) .. sufijo
+	end
+
+	track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			arrastrando = true
+			rootFrame.Draggable = false
+			actualizarDesdeX(input.Position.X)
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if arrastrando and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			actualizarDesdeX(input.Position.X)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if arrastrando and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			arrastrando = false
+			rootFrame.Draggable = true
+		end
+	end)
+end
+
+-- ==========================================
+-- CREAR PESTAÑAS Y CONTENIDO
+-- ==========================================
+local pagVisual = crearTab("Visual", 1)
+local pagSliders = crearTab("Sliders", 2)
+local pagTema = crearTab("Tema", 3)
+local pagSistema = crearTab("Sistema", 4)
+
+-- 1. PESTAÑA VISUAL (Interruptores)
+agregarInterruptor(pagVisual, "Texto de Armas en Pies", "Muestra nombre y rareza debajo", "VerArmas")
+agregarInterruptor(pagVisual, "Distancia en Metros", "Calcula metros estables en vivo", "MostrarMetros")
+agregarInterruptor(pagVisual, "Escanear Mochila", "Detecta armas guardadas en inventario", "LeerMochila")
+agregarInterruptor(pagVisual, "Barra de Vida Lateral", "Escala según complexión (Verde->Rojo)", "BarraVida")
+
+-- 2. PESTAÑA SLIDERS
+agregarSlider(pagSliders, "Tamaño Texto Pies", " px", 10, 26, "TamanoTexto")
+agregarSlider(pagSliders, "Grosor Barra Salud", " px", 2, 12, "GrosorBarra")
+agregarSlider(pagSliders, "Distancia Máxima ESP", " m", 50, 1000, "DistanciaMax")
+
+-- 3. PESTAÑA TEMAS CARBÓN + VISUALIZADOR DE RGB EXACTOS
+local rgbInfoCard = Instance.new("Frame")
+rgbInfoCard.Size = UDim2.new(1, -4, 0, 86)
+rgbInfoCard.BackgroundColor3 = Temas[Config.TemaActual].CardBg
+rgbInfoCard.BorderSizePixel = 0
+rgbInfoCard.Parent = pagTema
+table.insert(ElementosTema.Cards, rgbInfoCard)
+
+local rgbTitle = Instance.new("TextLabel")
+rgbTitle.Size = UDim2.new(1, -20, 0, 20)
+rgbTitle.Position = UDim2.new(0, 10, 0, 6)
+rgbTitle.BackgroundTransparency = 1
+rgbTitle.Font = Enum.Font.RobotoMono
+rgbTitle.TextSize = 12
+rgbTitle.TextXAlignment = Enum.TextXAlignment.Left
+rgbTitle.Text = "VALORES RGB EXACTOS DEL TEMA ACTIVO:"
+rgbTitle.TextColor3 = Temas[Config.TemaActual].Accent
+rgbTitle.Parent = rgbInfoCard
+
+local rgbDetails = Instance.new("TextLabel")
+rgbDetails.Size = UDim2.new(1, -20, 0, 54)
+rgbDetails.Position = UDim2.new(0, 10, 0, 26)
+rgbDetails.BackgroundTransparency = 1
+rgbDetails.Font = Enum.Font.RobotoMono
+rgbDetails.TextSize = 11
+rgbDetails.TextXAlignment = Enum.TextXAlignment.Left
+rgbDetails.TextYAlignment = Enum.TextYAlignment.Top
+rgbDetails.Parent = rgbInfoCard
+table.insert(ElementosTema.TextosSecundarios, rgbDetails)
+
+local function c3ToText(c)
+	return string.format("RGB(%d, %d, %d)", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+end
+
+local function actualizarTextoRGB()
+	local t = Temas[Config.TemaActual]
+	rgbDetails.Text = string.format(
+		"Fondo: %s | Panel: %s\nBarra: %s | Tarjeta: %s\nAcento: %s",
+		c3ToText(t.MainBg), c3ToText(t.SideBg),
+		c3ToText(t.TopBar), c3ToText(t.CardBg),
+		c3ToText(t.Accent)
+	)
+end
+
+local function aplicarTema(nombreTema)
+	Config.TemaActual = nombreTema
+	local t = Temas[nombreTema]
+
+	topBar.BackgroundColor3 = t.TopBar
+	topAccentLine.BackgroundColor3 = t.Accent
+	titleLbl.TextColor3 = t.TextMain
+	themeBadge.BackgroundColor3 = t.CardBg
+	themeBadge.TextColor3 = t.Accent
+	themeBadge.Text = string.upper(nombreTema)
+
+	arrowBtn.BackgroundColor3 = t.SideBg
+	armLeft.BackgroundColor3 = t.Accent
+	armRight.BackgroundColor3 = t.Accent
+
+	bodyFrame.BackgroundColor3 = t.MainBg
+	sideBar.BackgroundColor3 = t.SideBg
+
+	rgbInfoCard.BackgroundColor3 = t.CardBg
+	rgbTitle.TextColor3 = t.Accent
+
+	for _, pg in pairs(Paginas) do
+		pg.ScrollBarImageColor3 = t.Accent
+	end
+	for _, c in ipairs(ElementosTema.Cards) do
+		c.BackgroundColor3 = t.CardBg
+	end
+	for _, txt in ipairs(ElementosTema.TextosPrincipales) do
+		txt.TextColor3 = t.TextMain
+	end
+	for _, sub in ipairs(ElementosTema.TextosSecundarios) do
+		sub.TextColor3 = t.TextSub
+	end
+	for _, sw in ipairs(ElementosTema.Interruptores) do
+		sw.Track.BackgroundColor3 = Config[sw.Key] and t.Accent or t.SwitchOff
+		sw.Knob.BackgroundColor3 = t.Knob
+	end
+	for _, sl in ipairs(ElementosTema.Sliders) do
+		sl.Track.BackgroundColor3 = t.SideBg
+		sl.Fill.BackgroundColor3 = t.Accent
+		sl.Thumb.BackgroundColor3 = t.Knob
+		sl.ValLabel.TextColor3 = t.Accent
+	end
+	for _, tb in ipairs(ElementosTema.BotonesTema) do
+		tb.Btn.BackgroundColor3 = t.CardBg
+		tb.Btn.TextColor3 = (tb.Nombre == nombreTema) and t.Accent or t.TextMain
+	end
+
+	actualizarTextoRGB()
+	seleccionarTab(TabActiva)
+end
+
+local listaTemas = {"Carbón", "Carbón Azul", "Carbón Rojo", "Carbón Ámbar"}
+for _, nombreT in ipairs(listaTemas) do
+	local tData = Temas[nombreT]
+	local btnT = Instance.new("TextButton")
+	btnT.Size = UDim2.new(1, -4, 0, 44)
+	btnT.BackgroundColor3 = Temas[Config.TemaActual].CardBg
+	btnT.BorderSizePixel = 0
+	btnT.AutoButtonColor = false
+	btnT.Font = Enum.Font.RobotoMono
+	btnT.TextSize = 13
+	btnT.TextXAlignment = Enum.TextXAlignment.Left
+	btnT.Text = "   " .. nombreT .. "  [" .. c3ToText(tData.Accent) .. "]"
+	btnT.TextColor3 = Temas[Config.TemaActual].TextMain
+	btnT.Parent = pagTema
+
+	local muestra = Instance.new("Frame")
+	muestra.Size = UDim2.new(0, 18, 0, 18)
+	muestra.Position = UDim2.new(1, -28, 0.5, -9)
+	muestra.BackgroundColor3 = tData.Accent
+	muestra.BorderSizePixel = 0
+	muestra.Parent = btnT
+
+	table.insert(ElementosTema.BotonesTema, { Btn = btnT, Nombre = nombreT })
+
+	btnT.MouseButton1Click:Connect(function()
+		aplicarTema(nombreT)
+	end)
+end
+
+-- 4. PESTAÑA SISTEMA
+local cerrarBtn = Instance.new("TextButton")
+cerrarBtn.Size = UDim2.new(1, -4, 0, 48)
+cerrarBtn.BackgroundColor3 = Color3.fromRGB(190, 42, 52)
+cerrarBtn.BorderSizePixel = 0
+cerrarBtn.Font = Enum.Font.RobotoMono
+cerrarBtn.TextSize = 14
+cerrarBtn.Text = "DESCARGAR Y CERRAR SCRIPT"
+cerrarBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+cerrarBtn.Parent = pagSistema
+
+cerrarBtn.MouseButton1Click:Connect(function()
+	Config.VerArmas = false
+	Config.BarraVida = false
+	for _, p in ipairs(Players:GetPlayers()) do
+		limpiarPlayerESP(p)
+	end
+	gui:Destroy()
+end)
+
+-- ==========================================
+-- ANIMACIÓN FLECHA DESPLEGABLE
+-- ==========================================
+arrowBtn.MouseButton1Click:Connect(function()
+	Config.MenuAbierto = not Config.MenuAbierto
+	if Config.MenuAbierto then
+		TweenService:Create(chevronHolder, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Rotation = 180 }):Play()
+		TweenService:Create(bodyFrame, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(1, 0, 0, altoMenu) }):Play()
+		rootFrame.Size = UDim2.new(0, anchoMenu, 0, altoBarraTop + altoMenu)
+	else
+		TweenService:Create(chevronHolder, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Rotation = 0 }):Play()
+		TweenService:Create(bodyFrame, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(1, 0, 0, 0) }):Play()
+		task.delay(0.24, function()
+			if not Config.MenuAbierto then
+				rootFrame.Size = UDim2.new(0, anchoMenu, 0, altoBarraTop)
+			end
+		end)
+	end
+end)
+
+-- Inicializar estado visual
+aplicarTema("Carbón")
+seleccionarTab("Visual")
